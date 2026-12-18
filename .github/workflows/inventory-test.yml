@@ -14,3 +14,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s scripts -p 'test_*.py' -v
+      - run: pip install Pillow
+      - run: python scripts/bitmap_baseline.py
+      - run: python scripts/inventory_to_scene.py outputs/inventory.json outputs/scene.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bitmap-baseline
+          path: outputs/
