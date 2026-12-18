@@ -1,0 +1,112 @@
+name: Organelle candidate visual atlas
+on:
+  push:
+    paths:
+      - '.github/workflows/asset-match-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vinc395/BioCraft
+          path: upstream
+          ref: caaf25e1a65c1678ea2ced923938e5fd4389b2d8
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev fonts-liberation
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            upstream/target
+          key: biocraft-linux-release-caaf25e1-${{ runner.os }}-${{ hashFiles('upstream/Cargo.lock') }}
+      - name: Build upstream
+        working-directory: upstream
+        run: cargo build --release -p biocraft
+      - name: Download upstream library
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: upstream
+        run: |
+          gh release download library --pattern biocraft-library.zip --repo vinc395/BioCraft
+          unzip -q biocraft-library.zip
+          test -f library/index.json
+      - name: Collect candidate assets through MCP
+        env:
+          BIOCRAFT_LIBRARY: ${{ github.workspace }}/upstream/library
+        run: |
+          mkdir -p outputs
+          git -C upstream rev-parse HEAD > outputs/upstream-commit.txt
+          python - <<'PY'
+          import subprocess,json,pathlib,base64
+          out=pathlib.Path('outputs').resolve()
+          p=subprocess.Popen(['upstream/target/release/biocraft','mcp'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+          seq=0
+          def call(method,params):
+              global seq
+              seq+=1
+              p.stdin.write(json.dumps(dict(jsonrpc='2.0',id=seq,method=method,params=params))+'\n')
+              p.stdin.flush()
+              r=json.loads(p.stdout.readline())
+              assert r.get('id')==seq and 'error' not in r,r
+              return r['result']
+          def tool(name,args,tag):
+              r=call('tools/call',dict(name=name,arguments=args))
+              assert not r.get('isError'),r
+              for i,c in enumerate(r['content']):
+                  if c['type']=='image':
+                      (out/f'{tag}-{i}.png').write_bytes(base64.b64decode(c['data']))
+              data=json.loads(next(c['text'] for c in r['content'] if c['type']=='text'))
+              (out/f'{tag}.json').write_text(json.dumps(data,indent=2))
+              return data
+          try:
+              call('initialize',dict(protocolVersion='2025-06-18',capabilities={},clientInfo=dict(name='figure-test',version='1')))
+              p.stdin.write(json.dumps(dict(jsonrpc='2.0',method='notifications/initialized'))+'\n')
+              p.stdin.flush()
+              candidates={}
+              for query in ['mitochondria','endoplasmic reticulum','nucleus','golgi apparatus','microglia']:
+                  tag=query.replace(' ','-')
+                  hits=tool('search_icons',dict(query=query,limit=12,license='nosa'),tag)
+                  candidates[query]=[]
+                  for i,hit in enumerate(hits['items'][:8]):
+                      meta=tool('get_icon',dict(id=hit['id']),tag+'-candidate-'+str(i))
+                      candidates[query].append(meta)
+              (out/'candidate-index.json').write_text(json.dumps(candidates,indent=2))
+          finally:
+              p.stdin.close()
+              p.wait(timeout=30)
+          PY
+          pip install Pillow
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          import pathlib,json
+          out=pathlib.Path('outputs')
+          groups=json.loads((out/'candidate-index.json').read_text())
+          font=ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',15)
+          for query,items in groups.items():
+              tag=query.replace(' ','-')
+              sheet=Image.new('RGB',(1000,440),'white')
+              d=ImageDraw.Draw(sheet)
+              for i,m in enumerate(items):
+                  x=(i%4)*250;y=(i//4)*220
+                  paths=sorted(out.glob(f'{tag}-candidate-{i}-*.png'))
+                  if paths:
+                      im=Image.open(paths[0]).convert('RGBA')
+                      im.thumbnail((230,165))
+                      sheet.paste(im,(x+(250-im.width)//2,y+5),im)
+                  d.text((x+5,y+175),f'{i}: {m["id"]}'[:32],font=font,fill='black')
+              sheet.save(out/(tag+'-atlas.png'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: organelle-candidate-atlas
+          path: outputs/
