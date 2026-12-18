@@ -1,0 +1,42 @@
+name: Upstream super img2ppt CPU test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/upstream-super-img2ppt-test.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: asimfish/super_img2ppt
+          path: upstream
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y libreoffice-impress fonts-liberation
+      - run: pip install ./upstream/skills/super-img2ppt
+      - name: Build official example
+        run: |
+          git -C upstream rev-parse HEAD
+          super-img2ppt doctor
+          cd upstream
+          super-img2ppt build examples/flow_reconstruction.json --out ../results
+      - name: Verify native PPTX objects
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from pptx import Presentation
+          files=list(Path('results').rglob('*.pptx'))
+          assert files, 'No PPTX'
+          for f in files:
+              p=Presentation(f)
+              shapes=[s for slide in p.slides for s in slide.shapes]
+              print(f,len(shapes))
+              assert len(shapes)>1
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: super-img2ppt-benchmark
+          path: results/
