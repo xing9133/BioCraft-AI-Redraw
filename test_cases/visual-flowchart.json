@@ -1,0 +1,143 @@
+{
+  "width_mm": 178,
+  "height_mm": 96.12,
+  "background": "#ffffff",
+  "objects": [
+    {
+      "type": "rect",
+      "x": 9.078,
+      "y": 12.638,
+      "w": 46.102,
+      "h": 17.622,
+      "fill": "#daeaf4",
+      "stroke": "#506478",
+      "stroke_pt": 1.4,
+      "radius_mm": 3
+    },
+    {
+      "type": "text",
+      "text": "OGD/R",
+      "x": 32.129,
+      "y": 21.448999999999998,
+      "size_pt": 12,
+      "align": "center",
+      "font": "Liberation Sans",
+      "color": "#243c50"
+    },
+    {
+      "type": "rect",
+      "x": 66.038,
+      "y": 12.638,
+      "w": 46.102,
+      "h": 17.622,
+      "fill": "#fae6cf",
+      "stroke": "#506478",
+      "stroke_pt": 1.4,
+      "radius_mm": 3
+    },
+    {
+      "type": "text",
+      "text": "FOSL1",
+      "x": 89.089,
+      "y": 21.448999999999998,
+      "size_pt": 12,
+      "align": "center",
+      "font": "Liberation Sans",
+      "color": "#243c50"
+    },
+    {
+      "type": "rect",
+      "x": 122.99799999999999,
+      "y": 12.638,
+      "w": 46.102,
+      "h": 17.622,
+      "fill": "#e0efd8",
+      "stroke": "#506478",
+      "stroke_pt": 1.4,
+      "radius_mm": 3
+    },
+    {
+      "type": "text",
+      "text": "ATP8A1",
+      "x": 146.049,
+      "y": 21.448999999999998,
+      "size_pt": 12,
+      "align": "center",
+      "font": "Liberation Sans",
+      "color": "#243c50"
+    },
+    {
+      "type": "rect",
+      "x": 66.038,
+      "y": 58.918,
+      "w": 46.102,
+      "h": 17.622,
+      "fill": "#e7def1",
+      "stroke": "#506478",
+      "stroke_pt": 1.4,
+      "radius_mm": 3
+    },
+    {
+      "type": "text",
+      "text": "Lipid homeostasis",
+      "x": 89.089,
+      "y": 67.729,
+      "size_pt": 12,
+      "align": "center",
+      "font": "Liberation Sans",
+      "color": "#243c50"
+    },
+    {
+      "type": "arrow",
+      "from": [
+        55.18,
+        21.538
+      ],
+      "to": [
+        65.86,
+        21.538
+      ],
+      "color": "#506478",
+      "width_pt": 1.8
+    },
+    {
+      "type": "inhibit",
+      "from": [
+        112.14,
+        21.538
+      ],
+      "to": [
+        122.82,
+        21.538
+      ],
+      "color": "#506478",
+      "width_pt": 1.8
+    },
+    {
+      "type": "line",
+      "from": [
+        146.138,
+        30.259999999999998
+      ],
+      "to": [
+        146.138,
+        67.64
+      ],
+      "color": "#506478",
+      "width_pt": 1.8
+    },
+    {
+      "type": "arrow",
+      "from": [
+        146.138,
+        67.64
+      ],
+      "to": [
+        112.14,
+        67.64
+      ],
+      "color": "#506478",
+      "width_pt": 1.8
+    }
+  ]
+}
