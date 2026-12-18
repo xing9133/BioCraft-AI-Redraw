@@ -19,3 +19,11 @@ A reference PNG/JPEG, desired output directory, and optional journal size. Do no
 
 ## Limitations
 This skill requires a vision-capable agent and a running BioCraft MCP server. It is not a standalone bitmap parser. If a required tool or visual input is unavailable, report the blocker. Never treat a successful render as visual acceptance.
+
+## Hybrid reconstruction (required for mismatched assets)
+- Inspect the attached bitmap and record object bounding boxes, orientation, palette, topology and uncertainty. Do not infer hidden details as observed facts.
+- Compare candidate previews visually. Choose native primitives for text, connectors and simple geometry; use library icons only when visually appropriate. Record the reason for each choice.
+- For a mismatched organelle, draw a self-contained original SVG with a viewBox and no scripts, raster images, external resources or style attributes. Save each SVG separately. Do not use unlicensed assets.
+- Render a baseline native document via MCP. Identify the exact top-level icon ID in the saved JSON, then use scripts/embed_svg.py to replace its asset. Preserve other objects. If no suitable placeholder exists, report the limitation rather than silently dropping the object.
+- Render the modified native document via MCP, inspect the actual PNG alongside the reference, and compare each object region. Retain baseline and iteration previews. Revert replacements that worsen appearance or scientific meaning.
+- Export final PNG, SVG and native document; record source provenance, unresolved objects, actual tool failures and desktop editability not tested. Never claim a score without evidence.
