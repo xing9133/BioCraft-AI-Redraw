@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reference image semantic inventory",
+  "type": "object",
+  "required": [
+    "reference",
+    "objects"
+  ],
+  "properties": {
+    "reference": {
+      "type": "object",
+      "required": [
+        "width_px",
+        "height_px"
+      ],
+      "properties": {
+        "width_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "bbox",
+          "confidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "icon",
+              "text",
+              "arrow",
+              "inhibit",
+              "line",
+              "shape",
+              "compartment",
+              "custom_svg"
+            ]
+          },
+          "bbox": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "label": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "target_id": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "z_index": {
+            "type": "integer"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "match_status": {
+            "enum": [
+              "matched",
+              "approximate",
+              "unresolved"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
