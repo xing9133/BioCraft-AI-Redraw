@@ -43,3 +43,5 @@ jobs:
         with:
           name: visual-reference-results
           path: outputs/
+
+# Revision 2: visual feedback correction
