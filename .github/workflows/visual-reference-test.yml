@@ -1,0 +1,45 @@
+name: Visual reference redraw
+on:
+  push:
+    paths:
+      - '.github/workflows/visual-reference-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: vinc395/BioCraft
+          path: upstream
+          ref: caaf25e1a65c1678ea2ced923938e5fd4389b2d8
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev fonts-liberation
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            upstream/target
+          key: biocraft-linux-release-caaf25e1-${{ runner.os }}-${{ hashFiles('upstream/Cargo.lock') }}
+      - name: Build upstream
+        working-directory: upstream
+        run: cargo build --release -p biocraft
+      - name: Render visually interpreted scene
+        run: |
+          mkdir -p outputs
+          upstream/target/release/biocraft render test_cases/visual-flowchart.json --out outputs/visual.png --save outputs/visual.biocraft --dpi 300
+          upstream/target/release/biocraft render test_cases/visual-flowchart.json --out outputs/visual.svg
+          python -c "import json; assert len(json.load(open('outputs/visual.biocraft'))['objects']) == 12"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-reference-results
+          path: outputs/
