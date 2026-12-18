@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: sudo apt-get update && sudo apt-get install -y libreoffice-impress fonts-liberation
+      - run: sudo apt-get update && sudo apt-get install -y libreoffice-impress fonts-liberation fonts-noto-cjk
       - run: pip install ./upstream/skills/super-img2ppt
       - name: Build official example
         run: |
@@ -27,7 +27,7 @@ jobs:
           from pathlib import Path
           p=Path('examples/flow_reconstruction.json')
           q=p.with_name('flow_linux.json')
-          q.write_text(p.read_text().replace('Arial','Liberation Sans').replace('PingFang SC','Liberation Sans'))
+          q.write_text(p.read_text().replace('Arial','Liberation Sans').replace('PingFang SC','Noto Sans CJK SC'))
           PY
           fc-match 'Liberation Sans'
           super-img2ppt build examples/flow_linux.json --out ../results
