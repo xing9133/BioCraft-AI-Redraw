@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install vtracer pillow cairosvg
+      - run: pip install vtracer==1.0.0 pillow cairosvg
       - name: Trace synthetic organelle and compare actual render
         run: |
           mkdir -p results
@@ -32,7 +32,7 @@ jobs:
           for mode in ('polygon','spline'):
               svg=p/(mode+'.svg')
               t=time.perf_counter()
-              vtracer.convert_image_to_svg_py(str(p/'reference.png'),str(svg),mode=mode)
+              vtracer.Config(mode=mode).convert_file(str(p/'reference.png'),str(svg))
               elapsed=time.perf_counter()-t
               cairosvg.svg2png(url=str(svg),write_to=str(p/(mode+'.png')),output_width=600,output_height=300)
               root=ET.parse(svg).getroot()
