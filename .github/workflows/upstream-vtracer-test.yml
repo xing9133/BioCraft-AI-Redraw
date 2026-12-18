@@ -1,0 +1,50 @@
+name: Upstream VTracer CPU benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/upstream-vtracer-test.yml'
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install vtracer pillow cairosvg
+      - name: Trace synthetic organelle and compare actual render
+        run: |
+          mkdir -p results
+          python - <<'PY'
+          import vtracer, cairosvg, json, time, importlib.metadata
+          from PIL import Image, ImageDraw, ImageChops, ImageStat
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p=Path('results')
+          im=Image.new('RGB',(600,300),'white')
+          d=ImageDraw.Draw(im)
+          d.ellipse((30,30,570,270),fill='#efb99f',outline='#a96c53',width=9)
+          for x in (120,220,320,420):
+              d.arc((x,65,x+80,235),0,300,fill='#a96c53',width=12)
+          im.save(p/'reference.png')
+          rows=[]
+          for mode in ('polygon','spline'):
+              svg=p/(mode+'.svg')
+              t=time.perf_counter()
+              vtracer.convert_image_to_svg_py(str(p/'reference.png'),str(svg),mode=mode)
+              elapsed=time.perf_counter()-t
+              cairosvg.svg2png(url=str(svg),write_to=str(p/(mode+'.png')),output_width=600,output_height=300)
+              root=ET.parse(svg).getroot()
+              assert not any(e.tag.endswith('}image') for e in root.iter())
+              paths=sum(e.tag.endswith('}path') for e in root.iter())
+              assert paths>0
+              diff=ImageChops.difference(im,Image.open(p/(mode+'.png')).convert('RGB'))
+              rows.append(dict(mode=mode,seconds=elapsed,paths=paths,bytes=svg.stat().st_size,mae=sum(ImageStat.Stat(diff).mean)/3))
+          (p/'report.json').write_text(json.dumps(dict(version=importlib.metadata.version('vtracer'),results=rows),indent=2))
+          print(rows)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vtracer-benchmark
+          path: results/
