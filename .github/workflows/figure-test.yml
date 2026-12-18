@@ -1,0 +1,101 @@
+name: BioCraft scientific figure test
+on:
+  push:
+    paths:
+      - '.github/workflows/figure-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vinc395/BioCraft
+          path: upstream
+          ref: caaf25e1a65c1678ea2ced923938e5fd4389b2d8
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev fonts-liberation
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build upstream
+        working-directory: upstream
+        run: cargo build --release -p biocraft
+      - name: Download upstream library
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: upstream
+        run: |
+          gh release download library --pattern biocraft-library.zip --repo vinc395/BioCraft
+          unzip -q biocraft-library.zip
+          test -f library/index.json
+      - name: Render scientific figure through MCP
+        env:
+          BIOCRAFT_LIBRARY: ${{ github.workspace }}/upstream/library
+        run: |
+          mkdir -p outputs
+          git -C upstream rev-parse HEAD > outputs/upstream-commit.txt
+          python - <<'PY'
+          import subprocess,json,pathlib,base64
+          out=pathlib.Path('outputs').resolve()
+          p=subprocess.Popen(['upstream/target/release/biocraft','mcp'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+          seq=0
+          def call(method,params):
+              global seq
+              seq+=1
+              p.stdin.write(json.dumps(dict(jsonrpc='2.0',id=seq,method=method,params=params))+'\n')
+              p.stdin.flush()
+              r=json.loads(p.stdout.readline())
+              assert r.get('id')==seq and 'error' not in r,r
+              return r['result']
+          def tool(name,args,tag):
+              r=call('tools/call',dict(name=name,arguments=args))
+              assert not r.get('isError'),r
+              for i,c in enumerate(r['content']):
+                  if c['type']=='image':
+                      (out/f'{tag}-{i}.png').write_bytes(base64.b64decode(c['data']))
+              data=json.loads(next(c['text'] for c in r['content'] if c['type']=='text'))
+              (out/f'{tag}.json').write_text(json.dumps(data,indent=2))
+              return data
+          try:
+              call('initialize',dict(protocolVersion='2025-06-18',capabilities={},clientInfo=dict(name='figure-test',version='1')))
+              p.stdin.write(json.dumps(dict(jsonrpc='2.0',method='notifications/initialized'))+'\n')
+              p.stdin.flush()
+              objects=[]
+              for query,x,y in [('mitochondria',18,34),('endoplasmic reticulum',52,34),('nucleus',145,65)]:
+                  hits=tool('search_icons',dict(query=query,limit=10,license='nosa'),query.replace(' ','-'))
+                  assert hits['items'],query
+                  meta=tool('get_icon',dict(id=hits['items'][0]['id']),query.replace(' ','-')+'-icon')
+                  objects.append(dict(type='icon',id=meta['id'],cx=x,cy=y,w=min(24,22*meta['aspect']),labels='hide'))
+              def label(t,x,y,sz=8):
+                  return dict(type='text',text=t,x=x,y=y,size_pt=sz,align='center')
+              def arrow(x,y,a,b):
+                  return dict(type='arrow',**{'from':[x,y],'to':[a,b]})
+              def node(t,x,y):
+                  return [dict(type='rect',x=x-12,y=y,w=24,h=10,radius_mm=2,fill='#d9ecf7'),label(t,x,y+2)]
+              objects=[dict(type='rect',x=2,y=2,w=174,h=96,radius_mm=4,fill='#eef6fb',stroke='#b4cbd9')]+objects
+              objects += [label('STING signaling — schematic test',89,6,11),label('Mitochondrion',18,49),label('ER',52,49),label('Nucleus',145,80)]
+              objects += node('STING',52,62)+node('TBK1',87,62)+node('p-IRF3',122,40)
+              objects += [arrow(65,67,74,67),arrow(99,62,112,50),arrow(132,50,140,57),label('IFN-beta transcription',145,88)]
+              fig=dict(width_mm=178,height_mm=100,title='STING schematic test',objects=objects)
+              (out/'figure-spec.json').write_text(json.dumps(fig,indent=2))
+              result=tool('render_figure',dict(figure=fig,save=str(out/'sting.biocraft'),out=str(out/'sting.png'),licence_report=True),'render')
+              print(json.dumps(result))
+              tool('render_figure',dict(figure_path=str(out/'sting.biocraft'),out=str(out/'sting.svg'),preview=False),'svg-export')
+              for name in ['sting.biocraft','sting.png','sting.svg']:
+                  assert (out/name).stat().st_size>0
+              doc=json.loads((out/'sting.biocraft').read_text())
+              assert len(doc['objects'])>=len(objects)
+              print('Native object count:',len(doc['objects']))
+          finally:
+              p.stdin.close()
+              p.wait(timeout=30)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scientific-figure-results
+          path: outputs/
