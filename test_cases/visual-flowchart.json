@@ -9,7 +9,7 @@
       "y": 12.638,
       "w": 46.102,
       "h": 17.622,
-      "fill": "#daeaf4",
+      "fill": "#dcecf7",
       "stroke": "#506478",
       "stroke_pt": 1.4,
       "radius_mm": 3
@@ -18,8 +18,8 @@
       "type": "text",
       "text": "OGD/R",
       "x": 32.129,
-      "y": 21.448999999999998,
-      "size_pt": 12,
+      "y": 18.601,
+      "size_pt": 13,
       "align": "center",
       "font": "Liberation Sans",
       "color": "#243c50"
@@ -30,7 +30,7 @@
       "y": 12.638,
       "w": 46.102,
       "h": 17.622,
-      "fill": "#fae6cf",
+      "fill": "#fbe5ce",
       "stroke": "#506478",
       "stroke_pt": 1.4,
       "radius_mm": 3
@@ -39,8 +39,8 @@
       "type": "text",
       "text": "FOSL1",
       "x": 89.089,
-      "y": 21.448999999999998,
-      "size_pt": 12,
+      "y": 18.601,
+      "size_pt": 13,
       "align": "center",
       "font": "Liberation Sans",
       "color": "#243c50"
@@ -51,7 +51,7 @@
       "y": 12.638,
       "w": 46.102,
       "h": 17.622,
-      "fill": "#e0efd8",
+      "fill": "#e2f0d9",
       "stroke": "#506478",
       "stroke_pt": 1.4,
       "radius_mm": 3
@@ -60,8 +60,8 @@
       "type": "text",
       "text": "ATP8A1",
       "x": 146.049,
-      "y": 21.448999999999998,
-      "size_pt": 12,
+      "y": 18.601,
+      "size_pt": 13,
       "align": "center",
       "font": "Liberation Sans",
       "color": "#243c50"
@@ -72,7 +72,7 @@
       "y": 58.918,
       "w": 46.102,
       "h": 17.622,
-      "fill": "#e7def1",
+      "fill": "#e9dff4",
       "stroke": "#506478",
       "stroke_pt": 1.4,
       "radius_mm": 3
@@ -81,8 +81,8 @@
       "type": "text",
       "text": "Lipid homeostasis",
       "x": 89.089,
-      "y": 67.729,
-      "size_pt": 12,
+      "y": 64.881,
+      "size_pt": 13,
       "align": "center",
       "font": "Liberation Sans",
       "color": "#243c50"
