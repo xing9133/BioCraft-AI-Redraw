@@ -54,6 +54,7 @@ jobs:
           from PIL import Image
           import cairosvg
           p=pathlib.Path('outputs')
+          E.register_namespace('', 'http://www.w3.org/2000/svg')
           root=E.parse(p/'traced.svg').getroot()
           if 'viewBox' not in root.attrib:
               root.set('viewBox','0 0 600 300')
@@ -76,6 +77,9 @@ jobs:
           root=E.parse(p/'final.svg').getroot()
           assert not any(e.tag.split('}')[-1]=='image' for e in root.iter())
           assert any(e.tag.split('}')[-1]=='path' for e in root.iter())
+          from PIL import Image
+          im=Image.open(p/'final.png').convert('RGB')
+          assert len(im.getcolors(im.width*im.height))>10, 'Blank render'
           print('Native object and vector output verified')
           PY
       - uses: actions/upload-artifact@v4
