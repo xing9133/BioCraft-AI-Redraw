@@ -21,6 +21,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev fonts-liberation
       - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            upstream/target
+          key: biocraft-linux-release-caaf25e1-${{ runner.os }}-${{ hashFiles('upstream/Cargo.lock') }}
       - name: Build upstream
         working-directory: upstream
         run: cargo build --release -p biocraft
