@@ -11,6 +11,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: asimfish/super_img2ppt
+          ref: 1fab86b4d2d11ee92062b8a382f3196d3ead3ebd
           path: upstream
       - uses: actions/setup-python@v5
         with:
@@ -22,7 +23,14 @@ jobs:
           git -C upstream rev-parse HEAD
           super-img2ppt doctor
           cd upstream
-          super-img2ppt build examples/flow_reconstruction.json --out ../results
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('examples/flow_reconstruction.json')
+          q=p.with_name('flow_linux.json')
+          q.write_text(p.read_text().replace('Arial','Liberation Sans').replace('PingFang SC','Liberation Sans'))
+          PY
+          fc-match 'Liberation Sans'
+          super-img2ppt build examples/flow_linux.json --out ../results
       - name: Verify native PPTX objects
         run: |
           python - <<'PY'
