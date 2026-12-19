@@ -1,0 +1,31 @@
+name: Vector zoom acceptance
+on:
+  push:
+    paths:
+      - 'scripts/render_vector_zoom.py'
+      - '.github/workflows/vector-zoom-test.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install cairosvg pillow
+      - run: |
+          mkdir -p results
+          echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#aabbcc"/></svg>' > results/reference.svg
+          python scripts/render_vector_zoom.py results/reference.svg results --roi 0.2 0.2 0.6 0.6
+          python - <<'PY'
+          from PIL import Image
+          for z in (1,4,8,16):
+              im=Image.open(f'results/roi-{z}x.png')
+              assert im.size==(128*z,128*z)
+              assert im.getpixel((64*z,64*z))[3]==255
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoom-results
+          path: results/
