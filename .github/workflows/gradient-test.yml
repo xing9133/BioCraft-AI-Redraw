@@ -1,0 +1,116 @@
+name: Gradient organelle benchmark
+on:
+  push:
+    paths:
+      - '.github/workflows/gradient-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: vinc395/BioCraft
+          path: upstream
+          ref: caaf25e1a65c1678ea2ced923938e5fd4389b2d8
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev fonts-liberation
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            upstream/target
+          key: biocraft-linux-release-caaf25e1-${{ runner.os }}-${{ hashFiles('upstream/Cargo.lock') }}
+      - name: Build upstream
+        working-directory: upstream
+        run: cargo build --release -p biocraft
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install vtracer==1.0.0 pillow cairosvg
+      - name: Trace isolated transparent organelle
+        run: |
+          mkdir -p outputs
+          python - <<'PY'
+          from PIL import Image, ImageDraw
+          im=Image.new('RGBA',(600,300),(0,0,0,0))
+          d=ImageDraw.Draw(im)
+          for y in range(20,281):
+              for x in range(20,581):
+                  q=((x-300)/280)**2+((y-150)/130)**2
+                  if q<=1:
+                      t=max(0,min(1,(y-20)/260))
+                      im.putpixel((x,y),(int(250-80*t),int(205-100*t),int(170-85*t),255))
+          d.ellipse((20,20,580,280),outline='#a96c53',width=5)
+          for x in (110,220,330,440):
+              d.arc((x,65,x+70,235),0,300,fill='#a96c53',width=12)
+          im.save('outputs/reference.png')
+          PY
+          python scripts/trace_component.py outputs/reference.png outputs/traced.svg
+          python scripts/trace_component.py outputs/reference.png outputs/spline.svg --mode spline
+          python - <<'PY'
+          import cairosvg,json
+          from PIL import Image,ImageChops,ImageStat
+          from pathlib import Path
+          import xml.etree.ElementTree as E
+          p=Path('outputs')
+          ref=Image.open(p/'reference.png').convert('RGBA')
+          def composite(im):
+              bg=Image.new('RGBA',im.size,'#dcecf7')
+              return Image.alpha_composite(bg,im).convert('RGB')
+          rows=[]
+          for name in ['traced','spline']:
+              f=p/(name+'.svg')
+              cairosvg.svg2png(url=str(f),write_to=str(p/(name+'-preview.png')),output_width=600,output_height=300)
+              im=Image.open(p/(name+'-preview.png')).convert('RGBA')
+              diff=ImageChops.difference(composite(ref),composite(im))
+              rows.append(dict(mode=name,mae=sum(ImageStat.Stat(diff).mean)/3,paths=sum(e.tag.split('}')[-1]=='path' for e in E.parse(f).iter()),bytes=f.stat().st_size))
+          (p/'metrics.json').write_text(json.dumps(rows,indent=2))
+          print(rows)
+          PY
+          python - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as E
+          from PIL import Image
+          import cairosvg
+          p=pathlib.Path('outputs')
+          E.register_namespace('', 'http://www.w3.org/2000/svg')
+          root=E.parse(p/'traced.svg').getroot()
+          if 'viewBox' not in root.attrib:
+              root.set('viewBox','0 0 600 300')
+          (p/'normalized.svg').write_text(E.tostring(root,encoding='unicode'))
+          cairosvg.svg2png(url=str(p/'normalized.svg'),write_to=str(p/'isolated.png'),output_width=600,output_height=300)
+          im=Image.open(p/'isolated.png').convert('RGBA')
+          assert im.getpixel((0,0))[3]==0,'Background not transparent'
+          assert im.getpixel((300,150))[3]>0,'Missing object'
+          doc=dict(app='BioCraft',version=1,width=178,height=100,background='#dcecf7',assets={},objects=[dict(type='icon',id='mito',asset='placeholder',x=40,y=40,w=300,h=150,rot=0,opacity=1)])
+          (p/'base.biocraft').write_text(json.dumps(doc))
+          PY
+          python scripts/embed_svg.py outputs/base.biocraft outputs/normalized.svg mito local/traced outputs/final.biocraft
+          upstream/target/release/biocraft render outputs/final.biocraft --out outputs/final.svg
+          upstream/target/release/biocraft render outputs/final.biocraft --out outputs/final.png --dpi 150
+          python - <<'PY'
+          import json,pathlib,xml.etree.ElementTree as E
+          p=pathlib.Path('outputs')
+          d=json.loads((p/'final.biocraft').read_text())
+          assert len(d['objects'])==1 and d['objects'][0]['asset']=='local/traced'
+          root=E.parse(p/'final.svg').getroot()
+          assert not any(e.tag.split('}')[-1]=='image' for e in root.iter())
+          assert any(e.tag.split('}')[-1]=='path' for e in root.iter())
+          from PIL import Image
+          im=Image.open(p/'final.png').convert('RGB')
+          assert len(im.getcolors(im.width*im.height))>10, 'Blank render'
+          print('Native object and vector output verified')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gradient-organelle-results
+          path: outputs/
