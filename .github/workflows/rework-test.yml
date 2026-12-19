@@ -1,0 +1,19 @@
+name: Reconstruction routing and retry
+on:
+  push:
+    paths:
+      - 'scripts/*plan*.py'
+      - 'scripts/plan_reconstruction.py'
+      - '.github/workflows/rework-test.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s scripts -p test_plan_reconstruction.py -v
+          python -m unittest discover -s scripts -p test_rework_plan.py -v
